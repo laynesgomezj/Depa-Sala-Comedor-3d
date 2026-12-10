@@ -68,7 +68,7 @@
 <div class="wrap">
   <header>
     <h1>Departamento en 3D</h1>
-    <p class="sub">Cocina con barra de piedra, comedor, bar en el nicho, sala y balcón, con las medidas del plano (planta 1:50 y detalle de cocina 1:25) y los acabados de los renders. Toca cualquier objeto para ver su ancho, fondo y alto; gíralo con el dedo o el mouse.</p>
+    <p class="sub">Cocina con barra de piedra, comedor, bar en el nicho, sala y balcón con vista a la calle, con las medidas del plano (planta 1:50 y detalle de cocina 1:25) y los acabados de los renders. Toca cualquier objeto para ver su ancho, fondo y alto; gíralo con el dedo o el mouse.</p>
   </header>
 
   <div id="stage" role="img" aria-label="Modelo 3D interactivo del departamento">
@@ -87,6 +87,7 @@
       <button class="b" data-v="planta" type="button">Planta</button>
       <button class="b" data-v="drywall" type="button">Pared de drywall</button>
       <button class="b" data-v="balcon" type="button">Balcón</button>
+      <button class="b" data-v="calle" type="button">Vista a la calle</button>
     </div>
   </div>
 
@@ -163,10 +164,10 @@
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
 
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.03, 100);
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.03, 400);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
-  controls.minDistance = 0.2; controls.maxDistance = 26;
+  controls.minDistance = 0.2; controls.maxDistance = 40;
 
   /* ---------- luz: sol de tarde entrando por el balcón ---------- */
   scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7a68, 0.25));
@@ -443,10 +444,59 @@
     for (let i = 0; i < 26; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06 + rnd() * 0.07, 0), M.leaf);
       b.position.set(x + (rnd() - 0.5) * 0.5, 1.05 + rnd() * 0.75, z + (rnd() - 0.5) * 0.5); b.castShadow = true; fadd(b); }
   }
-  T('Planta'); tree(0.42, 4.95); plant(3.0, 0.90, 0.35, 0.22); plant(3.27, 2.09, 0.15, 0.18);
+  T('Planta'); tree(0.42, 4.95);
+  /* balcón: mesita, dos sillas y macetas */
+  T('Mesita del balcón'); fadd(cyl(0.28, 0.28, 0.03, 2.25, 0.72, 9.36, M.black, 32), cyl(0.02, 0.02, 0.70, 2.25, 0.36, 9.36, M.black, 8), cyl(0.18, 0.18, 0.02, 2.25, 0.01, 9.36, M.black, 24));
+  [[1.68, 9.36], [2.82, 9.36]].forEach((c) => { T('Silla del balcón');
+    fadd(box(c[0] - 0.21, c[0] + 0.21, 0.42, 0.45, c[1] - 0.21, c[1] + 0.21, M.walnut));
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((q) => fadd(box(c[0] + q[0] * 0.18 - 0.012, c[0] + q[0] * 0.18 + 0.012, 0, 0.42, c[1] + q[1] * 0.18 - 0.012, c[1] + q[1] * 0.18 + 0.012, M.black)));
+    const bx = c[0] < 2.25 ? c[0] - 0.2 : c[0] + 0.2; fadd(box(bx - 0.012, bx + 0.012, 0.45, 0.85, c[1] - 0.2, c[1] + 0.2, M.walnut)); });
+  T('Macetas'); plant(0.35, 0, 9.5, 0.45); plant(3.05, 0, 9.55, 0.4); plant(0.75, 0, 9.62, 0.3);
+  fadd(cyl(0.05, 0.05, 0.08, 2.32, 0.775, 9.32, M.pot));
   fadd(cyl(0.12, 0.08, 0.07, 3.2, 0.935, 2.0, M.walnut));
 
   TAG = null;
+
+  /* ---------- exterior: cielo, calle y edificios del frente ---------- */
+  const out = new THREE.Group(); scene.add(out);
+  const skyTex = canvasTex(16, 512, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, 0, Hh);
+    gr.addColorStop(0, '#5f8fc4'); gr.addColorStop(0.38, '#a9c6e0'); gr.addColorStop(0.5, '#f1dcc0'); gr.addColorStop(0.56, '#ecd6ba'); gr.addColorStop(1, '#e6ddd0');
+    g.fillStyle = gr; g.fillRect(0, 0, W, Hh); });
+  skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  sky.position.y = -9; out.add(sky);
+  [[-20, 40, 70, 9], [15, 34, 78, 7], [45, 30, 60, 8], [-50, 26, 90, 6], [70, 38, 95, 7]].forEach((c) => {
+    const cl = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0xfbf3ea, transparent: true, opacity: 0.85, fog: false }));
+    cl.scale.set(c[3], c[3] * 0.32, c[3] * 0.5); cl.position.set(c[0], c[1], c[2]); out.add(cl); });
+  const om = (c, o) => { const m = mat(c, o); return m; };
+  const G = -9;                                     /* calle tres pisos abajo (supuesto) */
+  const ob = (x0, x1, y0, y1, z0, z1, m) => { const b = box(x0, x1, y0, y1, z0, z1, m, false); b.receiveShadow = true; out.add(b); return b; };
+  ob(-60, 70, G - 0.3, G, 9.9, 60, om(0x9c958a));                     /* veredas y suelo */
+  ob(-60, 70, G - 0.29, G + 0.01, 14, 21, om(0x4b4c4f, { roughness: 0.95 }));   /* pista */
+  for (let x = -58; x < 70; x += 4) ob(x, x + 2, G + 0.011, G + 0.02, 17.43, 17.57, om(0xf2efe6));
+  ob(-60, 70, G, G + 0.15, 13.8, 14, om(0xbdb6aa)); ob(-60, 70, G, G + 0.15, 21, 21.2, om(0xbdb6aa)); ob(-60, 70, G + 0.01, G + 0.03, 24.6, 26, om(0x7f9a5a));
+  ob(-60, 70, G + 0.01, G + 0.03, 10.2, 13.6, om(0x7f9a5a));          /* berma con césped */
+  /* edificio propio: losa del balcón y fachada debajo */
+  ob(-0.15, 3.51, -0.3, -0.03, 9.80, 9.95, om(0xe6ddd2)); ob(-0.15, 3.51, G, -0.3, 9.80, 9.95, om(0xd9cfc2));
+  const winTex = (base) => canvasTex(128, 256, (g, W, Hh) => { g.fillStyle = base; g.fillRect(0, 0, W, Hh);
+    for (let y = 10; y < Hh; y += 32) for (let x = 8; x < W; x += 30) { g.fillStyle = rnd() < 0.25 ? '#f3d9a6' : '#5d6d7d'; g.fillRect(x, y, 18, 20); } });
+  [[-34, -24, 12, '#d8cbb8'], [-23, -15, 8, '#c9b7a0'], [-14, -4, 14, '#e4dccf'], [-3, 5, 9, '#b9a58e'], [6, 16, 15, '#d6d0c6'], [17, 24, 7, '#c5b39b'], [25, 36, 12, '#ded3c2'], [37, 46, 9, '#cbbba5']].forEach((b) => {
+    const h = b[2], t = winTex(b[3]); t.repeat.set((b[1] - b[0]) / 4, h / 8);
+    ob(b[0], b[1], G, G + h, 26, 34, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); ob(b[0] - 0.1, b[1] + 0.1, G + h, G + h + 0.4, 25.9, 34.1, om(0xa79a88)); });
+  function streetTree(x, z) { ob(x - 0.15, x + 0.15, G, G + 3.2, z - 0.15, z + 0.15, om(0x6b5038));
+    for (let i = 0; i < 7; i++) { const s2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + rnd() * 0.9, 1), om(rnd() < 0.5 ? 0x5d7d3a : 0x6f8f45));
+      s2.position.set(x + (rnd() - 0.5) * 2.4, G + 3.8 + rnd() * 2.2, z + (rnd() - 0.5) * 2.4); out.add(s2); } }
+  for (let x = -40; x < 50; x += 7) { streetTree(x, 12.0); streetTree(x + 3.5, 23.5); }
+  function lamp(x, z) { ob(x - 0.06, x + 0.06, G, G + 5.5, z - 0.06, z + 0.06, om(0x3a3b3d)); ob(x - 0.06, x + 0.06, G + 5.4, G + 5.5, z, z + 1.0, om(0x3a3b3d));
+    ob(x - 0.15, x + 0.15, G + 5.3, G + 5.4, z + 0.85, z + 1.15, new THREE.MeshBasicMaterial({ color: 0xffe8c0 })); }
+  for (let x = -35; x < 50; x += 14) lamp(x, 13.5);
+  function car(x, z, c) { const m = om(c, { roughness: 0.35, metalness: 0.5 });
+    ob(x - 2.1, x + 2.1, G + 0.3, G + 1.0, z - 0.85, z + 0.85, m); ob(x - 1.2, x + 1.0, G + 1.0, G + 1.5, z - 0.78, z + 0.78, om(0x2a3440, { roughness: 0.1, metalness: 0.4 }));
+    [[-1.4, -0.86], [1.4, -0.86], [-1.4, 0.86], [1.4, 0.86]].forEach((w) => { const wh = cyl(0.33, 0.33, 0.22, x + w[0], G + 0.33, z + w[1], om(0x1d1d1f), 16); wh.rotation.x = Math.PI / 2; wh.castShadow = false; out.add(wh); }); }
+  car(-6, 15.6, 0xb33a2e); car(4, 19.4, 0xe9e9eb); car(14, 15.6, 0x2f4f7a); car(-18, 19.4, 0x6b6e72);
+  [[-40, 120, 22], [10, 130, 30], [60, 125, 20]].forEach((h) => { const hill = new THREE.Mesh(new THREE.ConeGeometry(h[2] * 1.8, h[2], 8, 1), new THREE.MeshBasicMaterial({ color: 0xbfa88c, fog: false }));
+    hill.position.set(h[0], G + h[2] / 2, h[1]); out.add(hill); });
+
   /* ---------- etiquetas y medidas ---------- */
   const labels = new THREE.Group(); scene.add(labels);
   function label(text, x, y, z) {
@@ -500,7 +550,8 @@
     general: { p: [7.4, 7.2, 12.8], t: [1.9, 0.6, 4.6], f: 45 },
     planta: { p: [2.0, 16.0, 4.96], t: [2.0, 0, 4.95], f: 45 },
     drywall: { p: [2.2, 1.85, 4.2], t: [3.8, 1.15, 2.0], f: 52 },
-    balcon: { p: [1.7, 1.6, 6.4], t: [1.7, 1.0, 9.8], f: 52 }
+    balcon: { p: [1.7, 1.55, 6.6], t: [1.7, 0.6, 14], f: 58 },
+    calle: { p: [1.7, 1.5, 9.5], t: [3, -4, 22], f: 62 }
   };
   /* ---------- tocar un objeto para ver sus medidas ---------- */
   const pick = document.getElementById('pick'), ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -543,6 +594,7 @@
   function applyTheme() { const c = getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#e9e4dc'; renderer.setClearColor(new THREE.Color(c), 1); }
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  scene.fog = new THREE.Fog(0xe6d9c6, 40, 160);
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
